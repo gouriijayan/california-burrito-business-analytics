@@ -56,7 +56,7 @@ function analyticsHandler(name, { extraParams = [], parseExtras = () => ({}), ru
     const durationMs = Number(process.hrtime.bigint() - started) / 1e6;
     res.set('X-Cache', hit ? 'HIT' : 'MISS');
     res.set('Server-Timing', `app;dur=${durationMs.toFixed(1)}`);
-    res.json({ data: value, meta: { filters, ...extras, cached: hit, durationMs: Math.round(durationMs * 10) / 10, dataVersion: options.dataVersion } });
+    res.json({ data: value, meta: { filters, ...extras, cached: hit, dataVersion: options.dataVersion } });
   };
 }
 

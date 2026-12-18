@@ -11,7 +11,6 @@ Usage:
 Output is Markdown, ready for docs/PERFORMANCE.md.
 """
 import argparse
-import io
 import json
 import statistics
 import sys

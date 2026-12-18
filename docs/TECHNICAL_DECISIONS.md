@@ -99,6 +99,24 @@ timestamp, order type and settlement. The ETL re-checks this on every import.
   Aiven free tier has limited CPU/storage.
 - **Verification:** live URL smoke test.
 
+## TD-08 Four secondary indexes, two of them covering
+- **Context:** every request filters on date and often on outlet or category; many group by them.
+- **Alternatives:** index every filter column; date index only; non-covering composites (tried first).
+- **Decision:** `(order_datetime)`, `(bill_no)`, and covering composites on outlet + date and
+  category + date. No index on `order_type`/`settlement` (3 and 4 values: poor selectivity).
+- **Rationale:** equality column before the range column lets both parts be used. The non-covering
+  version made `GROUP BY outlet_name` slower than a table scan; adding the measure columns fixed it.
+- **Trade-offs:** more index storage and a longer import; order-type/settlement filters still scan.
+- **Verification:** before/after timings and plans in PERFORMANCE.md.
+
+## TD-09 In-process cache with startup warm-up
+- **Context:** full-year aggregations read every row, and the data only changes on import.
+- **Alternatives:** no cache; Redis; pre-aggregated tables.
+- **Decision:** bounded `Map` cache keyed by dataset version and filters, warmed with 21 broad views.
+- **Trade-offs:** per process and lost on restart; uncommon broad combinations still pay for a scan.
+  Pre-aggregated tables would fix that but need an extra order-level table to keep distinct order
+  counts exact, which was not justified at 300K rows.
+
 ## Security considerations
 - Secrets only in environment variables; `.env` git-ignored. DB connection uses TLS in production.
 - All SQL parameterized; dynamic identifiers (sort/limit) only from allowlists.

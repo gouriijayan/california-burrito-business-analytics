@@ -1,0 +1,52 @@
+# Testing
+
+Results recorded 2026-12-18 against the real dataset in local MySQL 8.0.45. Line coverage was not measured.
+
+## How to run
+```bash
+npm test --prefix backend                 # unit + API tests (API tests need an imported database)
+python scripts/validate_data.py           # Excel vs MySQL
+python scripts/verify_api.py --base URL   # Excel vs API, 10 filter combinations
+```
+
+## Data correctness
+| Scenario | Expected | Actual | Status |
+|---|---|---|---|
+| Row accounting | imported + rejected = 300,000 | 300,000 + 0 | Pass |
+| Totals, date range, revenue and orders per outlet/category/type/settlement, monthly revenue | Excel = MySQL | 16/16 checks equal | Pass |
+| Filtered API summaries (single day, open-ended range, multi-value, combined, empty) | Excel = API | 10/10 cases equal | Pass |
+| Breakdowns sum to KPI totals | equal | equal | Pass |
+| Orders counted once across their line items | 110,478, not 300,000 | 110,478 | Pass |
+| Re-import without `--replace` | refuses, data untouched | refused | Pass |
+| Re-import with `--replace` | staging reconciled, atomic swap | run 2 succeeded, 300,000 rows | Pass |
+
+Rejection rules (negative price, non-positive quantity, unparseable dates, missing values) exist in the
+ETL, but the source has no such rows, so they have **not** been exercised by a test.
+
+## Backend: 21 automated tests, all passing
+Filter parsing, inclusive end dates, leap days, parameterized `IN` lists, unknown/injection values (400),
+unexpected parameters (400), cache eviction/TTL/shared computation, reconciled totals, empty ranges,
+404/405 responses.
+
+Not tested automatically: behaviour when the database is down (503 path).
+
+## Frontend: checked in a browser
+| Scenario | Actual | Status |
+|---|---|---|
+| Initial render, KPIs equal to API | ₹6.95 Cr, 1,10,478 orders, 3,00,000 records | Pass |
+| Outlet + date preset | KPIs, charts, chips and URL update; trend switches to daily | Pass |
+| Reset | all-data values and clean URL | Pass |
+| Empty result (Dineout + Delivery) | message with reset button, export disabled | Pass |
+| Failed request, then Retry | error message, then data returns | Pass |
+| Three quick preset clicks | one request, last selection shown | Pass |
+| CSV export | filters and totals match the screen | Pass |
+| 375 px width | no horizontal overflow | Pass |
+| Console errors | none | Pass |
+
+These were manual or scripted one-off checks; there is no frontend test suite in the repository.
+
+## Issues found and fixed
+- `GROUP BY outlet_name` used a slow non-covering index scan → covering indexes.
+- Partial first/last weeks looked like a sales collapse → marked as partial periods.
+- Filter debounce delayed the first load by 250 ms → skipped on first load.
+- Response body contained its own timing, which defeated ETag revalidation → moved to a header only.

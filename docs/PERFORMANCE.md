@@ -1,7 +1,7 @@
 # Performance
 
 All numbers below were measured with the scripts in this repository against the real dataset
-(300,000 rows). Nothing is estimated. Reproduce with:
+(300,000 rows), except where marked as an estimate. Reproduce with:
 
 ```bash
 python scripts/benchmark.py sql            # SQL timings + EXPLAIN access paths
@@ -10,8 +10,8 @@ python scripts/benchmark.py api --base http://localhost:4000
 ```
 
 ## Environment (local)
-- Windows 11 laptop, 8 logical CPUs, 7.6 GB RAM; other applications running (timings vary run to
-  run by roughly ±30%, so compare orders of magnitude, not single milliseconds).
+- Windows 11 laptop, 8 logical CPUs, 7.6 GB RAM; other applications running. Timings vary
+  noticeably between runs (see the spread in the tables), so only large differences are meaningful.
 - MySQL 8.0.45 Community, default config (InnoDB buffer pool 128 MB; table data 37.6 MB,
   indexes 18.5 MB before the covering-index change → all data fits in memory).
 - Node 24.14, Express 5, mysql2 pool of 10. Python 3.14 for the ETL and benchmark client.
@@ -21,7 +21,7 @@ python scripts/benchmark.py api --base http://localhost:4000
 | Step | Time |
 |---|---:|
 | Excel read (pandas + openpyxl, 13.2 MB workbook) | 30.9 s |
-| Transform + validate (300,000 rows) | 3.6 s |
+| Transform + validate (300,000 rows) | ~4 s |
 | Batch insert, `executemany`, 5,000 rows/batch | 23.5 s (~12,700 rows/s) |
 | Secondary index build (after load) | 12.1 s |
 | **Total import** | **73.1 s** |
@@ -74,8 +74,9 @@ same for `item_group`. Index storage grows by roughly the size of those three co
 
 Selective queries (one outlet, outlet + month, category + quarter) improved 3–4×. Broad
 unfiltered aggregations stay in the 0.5–0.9 s range on this machine: they must read every row
-whichever access path is used (O(n)), and indexes cannot change that. The rows not touched here
-(items, order types) did not change plan; their variation between runs is machine noise.
+whichever access path is used (O(n)), and indexes cannot change that. Items and
+order types kept the same plan (full scan); items measured slower in the second run (1353 → 1982 ms),
+which I attribute to machine load but did not isolate.
 
 ## Experiment rejected: order-counter column
 Hypothesis: `COUNT(DISTINCT bill_no)` dominates. Prototype: an `is_first_line` flag (1 on one line
@@ -101,7 +102,9 @@ code path were not worth it. Prototype reverted.
 
 The dashboard endpoint runs 8 aggregate queries in parallel (the two "top items" rankings share one
 query, ranked in JS). Unfiltered or single-filter full-year views therefore cost about one full scan
-per query; narrow date ranges use the indexes and return in ~0.1–0.3 s. The payload is ≤ 10 KB of
+per query; narrower date ranges use the indexes and returned in ~0.1–0.7 s.
+Before the covering indexes and the merged items query, a single uncached request to the unfiltered
+dashboard took 2.97 s (one `curl` sample). The payload is ≤ 10 KB of
 aggregates in every case — the 300,000 rows never leave the database.
 
 ## API — with the in-memory cache and startup warm-up
@@ -120,14 +123,15 @@ over the full range) sequentially after startup: **~10 s** in the background.
 
 ### Caching design
 - `Map`-based TTL + LRU cache, 500 entries max, 1 h TTL (the data is static between imports).
-  Each dashboard entry is ~8 KB → worst case ≈ 4–5 MB of heap.
+  Each dashboard entry is ~8 KB of JSON, so a full cache is a few MB (estimate, not profiled).
 - Key = `dataVersion | endpoint | normalised filters | extras`. `dataVersion` is the id of the latest
   successful import run, re-read at most every 60 s; a reimport therefore changes every key and the
   cache is cleared automatically.
 - Concurrent identical requests share one in-flight computation; failures are never cached.
 - Limitation: per process. With several instances each warms its own cache (acceptable for one
   free-tier instance); a shared cache would be needed for horizontal scaling.
-- Strong ETags are enabled, so unchanged responses revalidate as 304s.
+- Strong ETags let unchanged cached responses revalidate as 304s (per-request timing is sent in the
+  `Server-Timing` header, not the body, so it does not change the ETag).
 
 ## Browser
 - Production bundle: app JS 8.7 KB gz, React 64.6 KB gz, charts (Recharts) 132.3 KB gz, CSS
@@ -136,12 +140,12 @@ over the full range) sequentially after startup: **~10 s** in the background.
   dashboard data at 430 ms, of which 250 ms was the filter debounce → debounce removed for the first
   load (now the dashboard request starts ~50 ms after the options response).
 - Filter changes: one request per change (250 ms debounce for bursts of clicks), superseded requests
-  aborted; cached views ~3 ms server time, uncached narrow views 0.1–0.5 s locally.
+  aborted; cached views ~3 ms, uncached narrower views 0.1–0.7 s locally.
 
 ## Targets
 | Target (aspirational) | Result (local) |
 |---|---|
-| Warm aggregate API < 500 ms | Met: cached ≈ 3 ms; uncached narrow views 0.1–0.5 s |
+| Warm aggregate API < 500 ms | Met for cached views (≈ 3 ms); uncached: week and outlet + month met, category + quarter slightly over (483–675 ms) |
 | Filter update < ~1 s | Met for cached and narrow views; **not met** uncached for broad multi-filter full-year combinations not covered by warm-up (≈1–3 s) |
 | Initial usable dashboard < 2–3 s | Met locally (< 1 s). Production numbers in README. |
 

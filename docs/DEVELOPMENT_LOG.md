@@ -71,3 +71,10 @@ Chronological record of milestones. Times are local (IST), 2026-12-18.
 - Dashboard: two item queries merged into one; 21 dashboard views pre-warmed at startup (~10 s);
   cache TTL 1 h with dataset-version keys. Cached views ~3 ms; uncached narrow views 0.1–0.5 s.
 - First-load debounce removed (saved 250 ms). Details: docs/PERFORMANCE.md.
+
+## Phases 9, 10 and 12 — Enhancements, testing, documentation
+- CSV export, rule-based insights, presets and multi-select filters checked in the browser, together
+  with empty, error/retry, reset and rapid-change behaviour.
+- Added `scripts/verify_api.py`: 10/10 filtered API summaries equal the Excel source.
+- Removed per-request timing from response bodies (it defeated ETag revalidation).
+- Corrected over-stated figures in PERFORMANCE.md; wrote README and TESTING.md.
