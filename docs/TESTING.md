@@ -28,7 +28,7 @@ Filter parsing, inclusive end dates, leap days, parameterized `IN` lists, unknow
 unexpected parameters (400), cache eviction/TTL/shared computation, reconciled totals, empty ranges,
 404/405 responses.
 
-Not tested automatically: behaviour when the database is down (503 path).
+Database down: checked manually (wrong port) — health and analytics return 503 with no internals. Not automated.
 
 ## Frontend: checked in a browser
 | Scenario | Actual | Status |
@@ -44,6 +44,8 @@ Not tested automatically: behaviour when the database is down (503 path).
 | Console errors | none | Pass |
 
 These were manual or scripted one-off checks; there is no frontend test suite in the repository.
+
+Clean clone: `npm ci` and the production build from the Deployment section succeed.
 
 ## Issues found and fixed
 - `GROUP BY outlet_name` used a slow non-covering index scan → covering indexes.
