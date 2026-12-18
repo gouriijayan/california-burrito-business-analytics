@@ -15,3 +15,7 @@ Chronological record of milestones. Times are local (IST), 2026-12-18.
 - Data is clean: no nulls, duplicates, negatives, whitespace or case issues.
 - BillNo verified as a globally unique order key (110,478 orders); 8,611 zero-price dip lines kept.
 - Findings in `docs/DATA_ANALYSIS.md`.
+
+## Phase 2 — Architecture
+- Compared six data-handling approaches (TECHNICAL_DECISIONS TD-01); selected offline Python ETL → MySQL
+  with SQL aggregation served by Express, React SPA served from the same origin.

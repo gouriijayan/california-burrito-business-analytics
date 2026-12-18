@@ -26,7 +26,7 @@ Priority: P0 = mandatory in the assessment, P1 = high-value, P2 = optional.
 ## Phase checklist
 - [x] 0 Initialization (docs, git, GitHub)
 - [x] 1 Dataset analysis
-- [ ] 2 Architecture
+- [x] 2 Architecture
 - [ ] 3 Database design
 - [ ] 4 ETL + reconciliation
 - [ ] 5 Backend API
