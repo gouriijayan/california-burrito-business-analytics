@@ -30,3 +30,5 @@ profile*.json
 Thumbs.db
 .vscode/
 .idea/
+
+# Local tool config

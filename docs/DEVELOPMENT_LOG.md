@@ -47,3 +47,18 @@ Chronological record of milestones. Times are local (IST), 2026-12-18.
 - Baseline observation: cold unfiltered `/analytics/dashboard` ≈ 3.0 s; EXPLAIN ANALYZE shows
   `GROUP BY outlet_name` choosing a non-covering index scan (853 ms) over a 137 ms table scan.
   Addressed in the performance phase.
+
+## Phase 6 — Frontend
+- Vite + React 19 + Recharts 3, plain CSS. Components: Header, FilterBar (date range, presets
+  relative to the dataset's last date, multi-select outlet/category/order type/settlement, reset,
+  removable active-filter chips), KPISummary (6 cards), ChartCard (loading/empty states + table view),
+  charts (trend line, outlet bars, menu bars with category/item and revenue/units toggles,
+  order-type donut, settlement bars, hourly columns), deterministic insights, CSV export.
+- One debounced `/api/analytics/dashboard` request per filter change; AbortController cancels
+  superseded requests; previous data stays visible (dimmed, "Updating…") during refetch.
+- Filters sync to the URL (shareable views). Palette validated (CVD/contrast) with a palette checker.
+- Browser-verified: KPIs match API (₹6.95 Cr, 1,10,478 orders, 3,00,000 records), outlet + preset
+  filters, chips, URL sync, mobile 375 px (no horizontal overflow), no console errors.
+- Fix during review: weekly/monthly trend edge buckets cut by the date range are flagged as partial
+  (hollow marker + tooltip note) instead of looking like a sales drop.
+- Observed: filtered full-year requests take 1.5–3 s cold — performance phase next.
