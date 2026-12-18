@@ -62,3 +62,12 @@ Chronological record of milestones. Times are local (IST), 2026-12-18.
 - Fix during review: weekly/monthly trend edge buckets cut by the date range are flagged as partial
   (hollow marker + tooltip note) instead of looking like a sales drop.
 - Observed: filtered full-year requests take 1.5–3 s cold — performance phase next.
+
+## Phase 8 — Performance
+- Added `scripts/benchmark.py` (SQL timings + EXPLAIN access paths, API timings, EXPLAIN ANALYZE).
+- Covering composite indexes fixed the bad `GROUP BY outlet_name` plan (1,182 → 465 ms) and sped up
+  selective outlet/category queries 3–4×.
+- Prototyped and rejected an order-counter column (small, inconsistent gain).
+- Dashboard: two item queries merged into one; 21 dashboard views pre-warmed at startup (~10 s);
+  cache TTL 1 h with dataset-version keys. Cached views ~3 ms; uncached narrow views 0.1–0.5 s.
+- First-load debounce removed (saved 250 ms). Details: docs/PERFORMANCE.md.

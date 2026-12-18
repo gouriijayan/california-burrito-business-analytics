@@ -10,7 +10,7 @@ Priority: P0 = mandatory in the assessment, P1 = high-value, P2 = optional.
 | R4 | Aggregated statistics | Outlet, category, item, order-type, settlement, hourly aggregates | P0 | Each aggregate sums to KPI totals | API tests | Planned |
 | R5 | ≥2 visualization types | Line (trend), bar (outlet/menu), donut (order type), column (hourly) | P0 | Charts render with live data | Browser check | Planned |
 | R6 | Relevant filtering | Date range, outlet, category, order type, settlement | P0 | All KPIs/charts respond consistently | API tests + browser | Planned |
-| R7 | Efficient queries / performance | Server-side aggregation, indexes, pooling, cache | P0 | Measured timings documented | `benchmark.py`, EXPLAIN | Planned |
+| R7 | Efficient queries / performance | Server-side aggregation, indexes, pooling, cache | P0 | Measured timings documented | `benchmark.py`, EXPLAIN | Done |
 | R8 | Smooth UX | Loading/error/empty states, request cancellation | P0 | No blank charts, no stale results | Browser check | Planned |
 | R9 | Live deployment (mandatory) | Render web service + Aiven MySQL | P0 | Public HTTPS URL verified with real data | Live smoke test | Planned |
 | R10 | Public GitHub repo, clean structure, commit history | `california-burrito-business-analytics` | P0 | Incremental pushed commits, no data/secrets | `git log`, GitHub | Planned |
@@ -19,7 +19,7 @@ Priority: P0 = mandatory in the assessment, P1 = high-value, P2 = optional.
 | B2 | Data export | CSV export of filtered aggregates | P1 | CSV respects filters, escaped | Test | Planned |
 | B3 | Responsive design | CSS grid + media queries | P1 | Usable at 375px | Browser resize | Planned |
 | B4 | Insights | Deterministic data-driven insights from aggregates | P1 | Derived from live API data | Review | Planned |
-| B5 | Caching | Bounded in-memory TTL cache keyed by filters | P1 | Cold vs warm timings measured | Benchmark | Planned |
+| B5 | Caching | Bounded in-memory TTL cache keyed by filters | P1 | Cold vs warm timings measured | Benchmark | Done |
 | B6 | Infrastructure automation | `render.yaml` blueprint | P2 | Blueprint deploys service | Render | Planned |
 | B7 | Authentication | Deferred unless required | P2 | — | — | Deferred |
 
@@ -32,7 +32,7 @@ Priority: P0 = mandatory in the assessment, P1 = high-value, P2 = optional.
 - [x] 5 Backend API
 - [x] 6 Frontend dashboard
 - [x] 7 Integration
-- [ ] 8 Performance
+- [x] 8 Performance
 - [ ] 9 Optional enhancements
 - [ ] 10 Testing
 - [ ] 11 Deployment

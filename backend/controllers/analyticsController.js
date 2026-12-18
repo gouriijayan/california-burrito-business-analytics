@@ -4,7 +4,7 @@ const { TtlCache } = require('../utils/cache');
 const { HttpError } = require('../utils/httpError');
 
 const cache = new TtlCache({
-  ttlMs: Number(process.env.CACHE_TTL_SECONDS ?? 600) * 1000,
+  ttlMs: Number(process.env.CACHE_TTL_SECONDS ?? 3600) * 1000,
   maxEntries: Number(process.env.CACHE_MAX_ENTRIES ?? 500),
 });
 
@@ -68,9 +68,36 @@ const granularityExtras = (query, filters, options) => ({
   ),
 });
 
+/**
+ * Pre-compute the default dashboard, then every single-filter full-range view (each outlet,
+ * category, order type and settlement). Those broad views scan most of the table and are the
+ * slowest uncached requests; narrower date ranges are fast enough uncached. Runs sequentially in
+ * the background after startup so it never competes heavily with live requests. Failures are
+ * logged and ignored (requests compute on demand).
+ */
+async function warmCache() {
+  const started = Date.now();
+  try {
+    const options = await getOptions();
+    const views = [{}];
+    for (const [param, key] of [['outlet', 'outlets'], ['category', 'categories'], ['orderType', 'orderTypes'], ['settlement', 'settlements']]) {
+      for (const value of options[key]) views.push({ [param]: [value] });
+    }
+    for (const filters of views) {
+      const extras = granularityExtras({}, filters, options);
+      const key = `${options.dataVersion}|dashboard|${filterKey(filters)}|${JSON.stringify(extras)}`;
+      await cache.wrap(key, () => service.getDashboard(filters, { granularity: extras.granularity }));
+    }
+    console.log(`Cache warmed: ${views.length} dashboard views in ${Date.now() - started} ms`);
+  } catch (err) {
+    console.error('Cache warm-up skipped:', err.code || err.message);
+  }
+}
+
 module.exports = {
   cache,
   getOptions,
+  warmCache,
   options: async (req, res) => {
     if (Object.keys(req.query).length) throw new HttpError(400, 'This endpoint takes no query parameters');
     res.json({ data: await getOptions() });

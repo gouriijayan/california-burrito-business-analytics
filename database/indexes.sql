@@ -17,10 +17,15 @@ CREATE INDEX idx_ol_datetime ON order_lines (order_datetime);
 -- 2. Outlet + date range. Equality column first, range column second (leftmost-prefix rule):
 --    MySQL seeks to (outlet, start) and reads only that outlet's rows in the range. The reverse
 --    order (datetime, outlet) could not use the outlet part after a range predicate.
-CREATE INDEX idx_ol_outlet_datetime ON order_lines (outlet_name, order_datetime);
+--    The trailing (bill_no, quantity, line_revenue) make the index COVERING for the dashboard's
+--    measures, so neither filtered lookups nor `GROUP BY outlet_name` touch the base rows.
+--    Measured (docs/PERFORMANCE.md): without them MySQL walked this index for GROUP BY outlet and
+--    did ~300K clustered-index lookups (853 ms vs a 137 ms table scan); with them the same
+--    query is an index-only scan.
+CREATE INDEX idx_ol_outlet_datetime ON order_lines (outlet_name, order_datetime, bill_no, quantity, line_revenue);
 
--- 3. Category + date range, same reasoning as #2.
-CREATE INDEX idx_ol_group_datetime ON order_lines (item_group, order_datetime);
+-- 3. Category + date range, same reasoning and covering columns as #2.
+CREATE INDEX idx_ol_group_datetime ON order_lines (item_group, order_datetime, bill_no, quantity, line_revenue);
 
 -- 4. Order key. Supports order-level lookups and lets COUNT(DISTINCT bill_no) checks in the
 --    ETL validation use an index-only scan.

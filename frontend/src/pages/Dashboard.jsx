@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Header from '../components/Header.jsx'
 import FilterBar, { ActiveFilters } from '../components/FilterBar.jsx'
 import KPISummary from '../components/KPISummary.jsx'
@@ -47,6 +47,7 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [reloadToken, setReloadToken] = useState(0)
+  const loadedOnce = useRef(false)
 
   const loadOptions = useCallback(() => {
     const controller = new AbortController()
@@ -73,13 +74,13 @@ export default function Dashboard() {
     setError(null)
     const timer = setTimeout(() => {
       fetchDashboard(filters, options, controller.signal)
-        .then((body) => { setData(body.data); setLoading(false) })
+        .then((body) => { loadedOnce.current = true; setData(body.data); setLoading(false) })
         .catch((err) => {
           if (err.name === 'AbortError') return
           setError(err.message)
           setLoading(false)
         })
-    }, DEBOUNCE_MS)
+    }, loadedOnce.current ? DEBOUNCE_MS : 0) // no debounce for the very first load
     return () => { clearTimeout(timer); controller.abort() }
   }, [filters, options, reloadToken])
 

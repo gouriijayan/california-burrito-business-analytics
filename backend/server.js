@@ -5,10 +5,12 @@ require('dotenv').config({ path: path.join(__dirname, '..', '.env'), quiet: true
 
 const app = require('./app');
 const { pool } = require('./config/db');
+const { warmCache } = require('./controllers/analyticsController');
 
 const port = Number(process.env.PORT || 4000);
 const server = app.listen(port, () => {
   console.log(`API listening on http://localhost:${port}`);
+  warmCache();
 });
 
 function shutdown(signal) {

@@ -123,6 +123,8 @@ async function getCategories(filters) {
 }
 
 const ITEM_SORTS = { revenue: 'revenue DESC', units: 'units DESC' };
+// Upper bound for the dashboard's single items query (menu size is 45; bound guards growth).
+const ALL_ITEMS_LIMIT = 500;
 
 async function getItems(filters, { sort = 'revenue', limit = 10 } = {}) {
   const where = buildWhere(filters);
@@ -172,19 +174,22 @@ async function getHourly(filters) {
 }
 
 async function getDashboard(filters, { granularity, itemLimit = 10 }) {
-  // Independent aggregates run concurrently on separate pooled connections.
-  const [summary, trend, outlets, categories, topItemsByRevenue, topItemsByUnits, orderTypes, settlements, hourly] =
-    await Promise.all([
-      getSummary(filters),
-      getTrend(filters, granularity),
-      getOutlets(filters),
-      getCategories(filters),
-      getItems(filters, { sort: 'revenue', limit: itemLimit }),
-      getItems(filters, { sort: 'units', limit: itemLimit }),
-      getOrderTypes(filters),
-      getSettlements(filters),
-      getHourly(filters),
-    ]);
+  // Independent aggregates run concurrently on separate pooled connections. Items are fetched
+  // once (the menu has ~45 items) and ranked both ways in JS, saving a second full scan.
+  const [summary, trend, outlets, categories, allItems, orderTypes, settlements, hourly] = await Promise.all([
+    getSummary(filters),
+    getTrend(filters, granularity),
+    getOutlets(filters),
+    getCategories(filters),
+    getItems(filters, { sort: 'revenue', limit: ALL_ITEMS_LIMIT }),
+    getOrderTypes(filters),
+    getSettlements(filters),
+    getHourly(filters),
+  ]);
+  const topItemsByRevenue = allItems.slice(0, itemLimit);
+  const topItemsByUnits = [...allItems]
+    .sort((a, b) => b.units - a.units || a.item.localeCompare(b.item))
+    .slice(0, itemLimit);
   return { summary, trend, outlets, categories, topItemsByRevenue, topItemsByUnits, orderTypes, settlements, hourly };
 }
 
