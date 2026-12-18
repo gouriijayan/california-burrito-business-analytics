@@ -52,8 +52,9 @@ pre-aggregation, other hosts) are compared in [docs/TECHNICAL_DECISIONS.md](docs
 Full findings: [docs/DATA_ANALYSIS.md](docs/DATA_ANALYSIS.md).
 
 ## Database design
-One denormalised `order_lines` table, because the workload is read-only and every query filters on order
-and item attributes together. Money is `DECIMAL`, and `line_revenue` is a generated column so it cannot
+`order_lines` holds one denormalised row per line item, because the workload is read-only and filters combine
+order and item attributes. `order_summary`, derived by the import, holds one row per order and answers
+everything that does not involve a category filter; measurements on the hosted database justified it (TD-10). Money is `DECIMAL`, and `line_revenue` is a generated column so it cannot
 drift from price × quantity. Indexes cover date, outlet + date, category + date, and bill number; the two
 composites also contain the measures so MySQL can answer from the index alone.
 See [database/](database/) and TD-08.
@@ -77,7 +78,7 @@ All endpoints are `GET` and return `{ data, meta }`, or `{ error: { status, mess
 
 | Endpoint | Extra parameters |
 |---|---|
-| `/api/health`, `/api/filters/options` | none |
+| `/api/live`, `/api/health` (checks the database), `/api/filters/options` | none |
 | `/api/analytics/dashboard` (everything the UI needs) | `granularity` |
 | `/api/analytics/revenue-trend` | `granularity`: `auto`, `day`, `week`, `month` |
 | `/api/analytics/items` | `sort`: `revenue`, `units`; `limit`: 1–50 |
@@ -88,14 +89,15 @@ Analytics filters: `start`, `end` (`YYYY-MM-DD`, both inclusive), and `outlet`, 
 `/api/analytics/summary?start=2026-03-01&end=2026-03-31&outlet=Koramangala,Whitefield`.
 Unknown values or parameters return 400; database outages return 503.
 
-## Performance (local, 300,000 rows)
+## Performance (300,000 rows)
 | Measurement | Result |
 |---|---|
-| Default and single-filter full-year dashboards (pre-warmed) | ~3 ms |
-| Uncached, narrower date ranges | 0.1–0.7 s |
-| Uncached, broad full-year views | about 1–3 s, then cached |
-| Covering index: revenue by outlet (median) | 1,182 → 465 ms |
-| Covering index: one outlet, full year (median) | 289 → 76 ms |
+| Pre-warmed dashboards: default, each single filter, date presets (local server time) | ~3 ms |
+| Uncached full-year dashboard on the hosted database | 11–16 s → 2.7 s |
+| Uncached outlet + month on the hosted database | 2.1–3.7 s → 0.24 s |
+| Cache refill after a restart | 101 s → 2.5 s |
+| Covering index: revenue by outlet (local median) | 1,182 → 465 ms |
+| Covering index: one outlet, full year (local median) | 289 → 76 ms |
 
 Method, query plans and a rejected optimisation: [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
@@ -153,10 +155,10 @@ docs/       Data analysis, decisions, performance, testing, plan, development lo
 - The dataset's only brand is "Burger Town", so it is shown as context rather than offered as a filter.
 - Costs, discounts, taxes, refunds and customers are not in the data, so they are not reported.
 - There is no authentication: anyone with the URL can see aggregated figures. Raw rows are never exposed.
-- The cache is per process and is rebuilt after a restart.
+- Uncommon broad filter combinations take about 2–4 s the first time on the hosted free plan.
 - Render's free instances sleep when idle, so the first visit after a pause is slow.
 
-**Next steps at larger scale:** pre-aggregated daily tables plus an order-level table, incremental imports,
+**Next steps at larger scale:** pre-aggregated daily item tables, incremental imports,
 a shared cache for multiple instances, authentication, and monitoring.
 
 AI assistance was also used in developing this project.

@@ -64,8 +64,8 @@ queries run in parallel on the pool → JSON (a few KB) → React re-renders KPI
   Data is immutable after import, so update anomalies cannot occur. Repeated strings cost
   ~20–40 MB at this size — negligible.
 - **Trade-offs:** order-level metrics need `COUNT(DISTINCT bill_no)` rather than `COUNT(*)` on an
-  orders table; larger rows than a normalised design. Revisit (add an `orders` table) if datasets
-  grow 100× or data becomes mutable.
+  orders table; larger rows than a normalised design. Hosted measurements later justified adding a
+  derived order-level table for reads (TD-10).
 
 ## TD-04 Order identity = BillNo
 Verified in [DATA_ANALYSIS.md](DATA_ANALYSIS.md): 110,478 BillNos, each with exactly one outlet,
@@ -113,9 +113,23 @@ timestamp, order type and settlement. The ETL re-checks this on every import.
 - **Context:** full-year aggregations read every row, and the data only changes on import.
 - **Alternatives:** no cache; Redis; pre-aggregated tables.
 - **Decision:** bounded `Map` cache keyed by dataset version and filters, warmed with 21 broad views.
-- **Trade-offs:** per process and lost on restart; uncommon broad combinations still pay for a scan.
-  Pre-aggregated tables would fix that but need an extra order-level table to keep distinct order
-  counts exact, which was not justified at 300K rows.
+- **Trade-offs:** per process; uncommon broad combinations still pay for a scan. Surviving restarts
+  and reducing the scan cost are covered by TD-10.
+
+## TD-10 Order-level summary table, combined query and saved views
+- **Context:** local timings suggested SQL over `order_lines` was enough. On the hosted Aiven free plan
+  (32 MB buffer pool) the uncached dashboard took 11–16 s: eight concurrent scans competed for a small
+  server. Render's free tier also restarts after idling, which empties the in-memory cache.
+- **Alternatives:** a paid database; daily pre-aggregates (the item-level one kept 203,628 rows, little
+  reduction); binary text collation (no clear gain); loading rows into Node (moves aggregation out of SQL).
+- **Decision:** (1) the ETL also builds `order_summary`, one row per order; (2) one grouped query over it
+  feeds the KPIs and four breakdowns, so a dashboard needs 4 queries instead of 8; (3) the 24 warmed views
+  are stored in `dashboard_snapshots` and reloaded after a restart.
+- **Trade-offs:** order attributes are stored twice, and category filters need a second source
+  (`order_lines`). Both are chosen in one function (`orderSource`), and both tables are swapped in one
+  atomic rename. The web process needs write access to the snapshot table.
+- **Verification:** an API test requires identical dashboards from both sources; the import reconciles
+  the summary with the source; hosted before/after timings are in PERFORMANCE.md.
 
 ## Security considerations
 - Secrets only in environment variables; `.env` git-ignored. DB connection uses TLS in production.
@@ -126,6 +140,6 @@ timestamp, order type and settlement. The ETL re-checks this on every import.
 
 ## Future scalability
 - 10–100× data: add a pre-aggregated daily summary table (date × outlet × category × type ×
-  settlement) refreshed by the ETL, plus an `orders` table for cheap order counts.
+  settlement) refreshed by the ETL, for category and item queries.
 - More users / instances: move the per-process cache to a shared cache or HTTP caching with ETags.
 - Frequent updates: incremental loads keyed on `bill_no` instead of full reimport.

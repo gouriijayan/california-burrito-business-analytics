@@ -78,3 +78,10 @@ Chronological record of milestones. Times are local (IST), 2026-12-18.
 - Added `scripts/verify_api.py`: 10/10 filtered API summaries equal the Excel source.
 - Removed per-request timing from response bodies (it defeated ETag revalidation).
 - Corrected over-stated figures in PERFORMANCE.md; wrote README and TESTING.md.
+
+## Phase 11 — Deployment (database)
+- Imported into Aiven MySQL 8.4 over verified TLS: 300,000 rows, 16/16 checks equal to Excel.
+- First measurement there was poor (uncached dashboard 11–16 s, warm-up 101 s). Profiled on Aiven, then
+  added `order_summary`, cut the dashboard from 8 to 4 queries and saved warmed views in MySQL.
+  Result: 2.7 s uncached, 2.5 s warm-up after a restart. Tested and rejected: binary collation.
+- Added `/api/live` so a database outage does not make the host restart the web process.

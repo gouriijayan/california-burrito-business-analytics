@@ -36,6 +36,10 @@ app.use('/api', (req, res, next) => {
   return next();
 });
 
+// Liveness for the hosting platform: no database call, because restarting the web process
+// cannot fix a database outage.
+app.get('/api/live', (req, res) => res.json({ status: 'ok' }));
+
 app.get('/api/health', async (req, res) => {
   const started = Date.now();
   try {

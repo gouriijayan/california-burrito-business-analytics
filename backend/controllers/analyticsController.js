@@ -18,8 +18,12 @@ async function getOptions() {
   if (!optionsState.pending) {
     optionsState.pending = service.getFilterOptions()
       .then((value) => {
-        if (optionsState.value && optionsState.value.dataVersion !== value.dataVersion) cache.clear();
+        const reimported = optionsState.value && optionsState.value.dataVersion !== value.dataVersion;
         optionsState = { value, expiresAt: Date.now() + OPTIONS_TTL_MS, pending: null };
+        if (reimported) {
+          cache.clear();
+          warmCache(); // background; never rejects
+        }
         return value;
       })
       .catch((err) => { optionsState.pending = null; throw err; });
@@ -68,29 +72,53 @@ const granularityExtras = (query, filters, options) => ({
   ),
 });
 
+// Bump when the dashboard payload changes shape, so snapshots saved by older code are ignored.
+const SNAPSHOT_FORMAT = 1;
+
+/** The slowest uncached requests: full-range views with at most one filter, and recent presets. */
+function broadViews(options) {
+  const views = [{}];
+  for (const [param, key] of [['outlet', 'outlets'], ['category', 'categories'], ['orderType', 'orderTypes'], ['settlement', 'settlements']]) {
+    for (const value of options[key]) views.push({ [param]: [value] });
+  }
+  for (const days of [90, 30, 7]) { // the dashboard's date presets
+    const start = new Date(`${options.maxDate}T00:00:00Z`);
+    start.setUTCDate(start.getUTCDate() - (days - 1));
+    const iso = start.toISOString().slice(0, 10);
+    if (iso > options.minDate) views.push({ start: iso });
+  }
+  return views;
+}
+
 /**
- * Pre-compute the default dashboard, then every single-filter full-range view (each outlet,
- * category, order type and settlement). Those broad views scan most of the table and are the
- * slowest uncached requests; narrower date ranges are fast enough uncached. Runs sequentially in
- * the background after startup so it never competes heavily with live requests. Failures are
- * logged and ignored (requests compute on demand).
+ * Fill the cache with the broad views after startup. They are read from MySQL if an earlier
+ * process already computed them for this import; otherwise they are computed one at a time (to
+ * leave capacity for live requests) and saved. Failures are logged; requests still compute on demand.
  */
 async function warmCache() {
   const started = Date.now();
+  let computed = 0;
   try {
     const options = await getOptions();
-    const views = [{}];
-    for (const [param, key] of [['outlet', 'outlets'], ['category', 'categories'], ['orderType', 'orderTypes'], ['settlement', 'settlements']]) {
-      for (const value of options[key]) views.push({ [param]: [value] });
+    const { dataVersion } = options;
+    const saved = await service.loadSnapshots(dataVersion);
+    const views = broadViews(options).map((filters) => {
+      const { granularity } = granularityExtras({}, filters, options);
+      const key = `${dataVersion}|dashboard|${filterKey(filters)}|${JSON.stringify({ granularity })}`;
+      return { filters, granularity, key, savedKey: `v${SNAPSHOT_FORMAT}|${key}` };
+    });
+    for (const view of views) {
+      if (saved.has(view.savedKey)) cache.set(view.key, saved.get(view.savedKey));
     }
-    for (const filters of views) {
-      const extras = granularityExtras({}, filters, options);
-      const key = `${options.dataVersion}|dashboard|${filterKey(filters)}|${JSON.stringify(extras)}`;
-      await cache.wrap(key, () => service.getDashboard(filters, { granularity: extras.granularity }));
+    for (const view of views.filter((v) => !saved.has(v.savedKey))) {
+      const { value } = await cache.wrap(view.key, () => service.getDashboard(view.filters, { granularity: view.granularity }));
+      await service.saveSnapshot(view.savedKey, dataVersion, value);
+      computed += 1;
     }
-    console.log(`Cache warmed: ${views.length} dashboard views in ${Date.now() - started} ms`);
+    await service.deleteOldSnapshots(dataVersion);
+    console.log(`Cache warmed: ${views.length} views (${computed} computed, ${views.length - computed} from snapshots) in ${Date.now() - started} ms`);
   } catch (err) {
-    console.error('Cache warm-up skipped:', err.code || err.message);
+    console.error('Cache warm-up stopped:', err.code || err.message);
   }
 }
 

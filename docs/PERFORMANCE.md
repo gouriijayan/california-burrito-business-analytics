@@ -86,6 +86,26 @@ inconsistent (summary 473 → 483 ms, order types 968 → 692 ms, hourly 687 →
 796 → 793 ms). The scan itself dominates, so the extra column and a second, filter-dependent
 code path were not worth it. Prototype reverted.
 
+## Hosted database (Aiven free plan)
+MySQL 8.4.13 with a 32 MB buffer pool. The Node server ran on the laptop, so each query also includes about
+60 ms of network round trip. Cache disabled; repeat median of 2 (before) and 3 (after) requests.
+
+| Endpoint | Before: first / repeat (ms) | After: first / repeat (ms) |
+|---|---:|---:|
+| `/api/analytics/dashboard` | 10,891 / 15,997 | 2,703 / 2,781 |
+| `…?outlet=Koramangala` | 5,215 / 6,175 | 2,145 / 1,801 |
+| `…?orderType=Delivery` | 15,917 / 17,095 | 3,754 / 3,727 |
+| `…?start=2026-03-01&end=2026-03-31&outlet=Koramangala` | 2,086 / 3,659 | 224 / 243 |
+| `…?start=2026-01-01&end=2026-03-31&category=Burgers` | 1,952 / 2,751 | 802 / 1,229 |
+| `…?start=2026-03-01&end=2026-03-07` | 751 / 620 | 203 / 293 |
+| Warm-up after a restart | 101 s (21 views) | 2.5 s (24 views, from saved copies) |
+| Warm-up after a new import | 101 s (21 views) | 54 s (24 views computed) |
+
+"After" = `order_summary` table, 4 queries instead of 8, and saved views (TD-10). Import to Aiven: 94 s.
+
+**The local sections below were measured before this change** and are kept as the record of how the index
+and cache decisions were made.
+
 ## API — uncached (server started with `CACHE_TTL_SECONDS=0`)
 
 | Endpoint | First (ms) | Repeat median (ms) | Payload (bytes) |
@@ -150,7 +170,6 @@ over the full range) sequentially after startup: **~10 s** in the background.
 | Initial usable dashboard < 2–3 s | Met locally (< 1 s). Production numbers in README. |
 
 ## Remaining limitations and next steps
-- Broad uncached combinations are O(n) scans; if the dataset grew 10–100×, add a pre-aggregated
-  daily table (date × outlet × category × item × type × settlement) plus an `orders` table for
-  exact order counts, refreshed by the ETL.
+- Uncommon broad combinations still take about 2–4 s the first time on the hosted free plan, because item
+  and category queries read line items. Larger datasets would need daily pre-aggregates for those.
 - MySQL runs with default settings; tuning (e.g. buffer pool) was unnecessary at this size.

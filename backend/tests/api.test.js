@@ -62,6 +62,18 @@ test('breakdowns sum back to the summary totals', async () => {
   assert.ok(sum(d.categories, 'orders') > d.summary.totalOrders);
 });
 
+test('order summary and line items give identical dashboards', async () => {
+  // Selecting every category matches every row but forces the order_lines path.
+  const { body: options } = await get('/filters/options');
+  const everyCategory = options.data.categories.join(',');
+  for (const q of ['start=2026-03-01&end=2026-04-15', 'outlet=MG Road&orderType=Delivery&end=2025-12-31', '']) {
+    const fromSummary = await get(`/analytics/dashboard?${q}`);
+    const fromLines = await get(`/analytics/dashboard?${q}&category=${everyCategory}`);
+    assert.equal(fromLines.status, 200);
+    assert.deepEqual(fromLines.body.data, fromSummary.body.data, q || 'all data');
+  }
+});
+
 test('date boundaries: a single day includes the whole end day', async () => {
   const day = await get('/analytics/summary?start=2026-03-01&end=2026-03-01');
   const twoDays = await get('/analytics/summary?start=2026-03-01&end=2026-03-02');

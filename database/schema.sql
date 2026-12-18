@@ -24,6 +24,31 @@ CREATE TABLE IF NOT EXISTS order_lines (
     UNIQUE KEY uq_order_lines_source_row (source_row)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
+-- One row per order, derived from order_lines by the ETL and swapped in together with it.
+-- Order-level questions (KPIs, trend, outlets, order types, settlements, hours) then read 110K
+-- narrow rows and use COUNT(*) instead of COUNT(DISTINCT bill_no) over 300K. It cannot answer
+-- category-filtered questions; those use order_lines. See TECHNICAL_DECISIONS TD-10.
+CREATE TABLE IF NOT EXISTS order_summary (
+    order_datetime  DATETIME          NOT NULL,
+    bill_no         INT UNSIGNED      NOT NULL,
+    outlet_name     VARCHAR(64)       NOT NULL,
+    order_type      VARCHAR(16)       NOT NULL,
+    settlement      VARCHAR(32)       NOT NULL,
+    line_count      SMALLINT UNSIGNED NOT NULL,
+    units           INT UNSIGNED      NOT NULL,
+    revenue         DECIMAL(12,2)     NOT NULL,
+    PRIMARY KEY (order_datetime, bill_no)         -- clustered by time: date ranges read only their rows
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- Pre-computed JSON for a small fixed set of broad dashboard views, so a restarted server
+-- does not have to recompute them. Written by the API; rows of older imports are removed.
+CREATE TABLE IF NOT EXISTS dashboard_snapshots (
+    cache_key       VARCHAR(255)  CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    data_version    INT UNSIGNED  NOT NULL,
+    payload         JSON          NOT NULL,
+    PRIMARY KEY (cache_key)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
 -- Audit trail of imports. The API reads the latest successful run for dataset context and
 -- uses its id as a cache version, so a reimport invalidates cached responses.
 CREATE TABLE IF NOT EXISTS import_runs (

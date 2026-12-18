@@ -16,6 +16,8 @@ python scripts/verify_api.py --base URL   # Excel vs API, 10 filter combinations
 | Totals, date range, revenue and orders per outlet/category/type/settlement, monthly revenue | Excel = MySQL | 16/16 checks equal | Pass |
 | Filtered API summaries (single day, open-ended range, multi-value, combined, empty) | Excel = API | 10/10 cases equal | Pass |
 | Breakdowns sum to KPI totals | equal | equal | Pass |
+| Order summary vs line items as the source | identical dashboards | identical (3 filter sets) | Pass |
+| Hosted Aiven database | same 16 totals and 10 filter cases as Excel | 16/16 and 10/10 | Pass |
 | Orders counted once across their line items | 110,478, not 300,000 | 110,478 | Pass |
 | Re-import without `--replace` | refuses, data untouched | refused | Pass |
 | Re-import with `--replace` | staging reconciled, atomic swap | run 2 succeeded, 300,000 rows | Pass |
@@ -23,7 +25,7 @@ python scripts/verify_api.py --base URL   # Excel vs API, 10 filter combinations
 Rejection rules (negative price, non-positive quantity, unparseable dates, missing values) exist in the
 ETL, but the source has no such rows, so they have **not** been exercised by a test.
 
-## Backend: 21 automated tests, all passing
+## Backend: 22 automated tests, all passing
 Filter parsing, inclusive end dates, leap days, parameterized `IN` lists, unknown/injection values (400),
 unexpected parameters (400), cache eviction/TTL/shared computation, reconciled totals, empty ranges,
 404/405 responses.

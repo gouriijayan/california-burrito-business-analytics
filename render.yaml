@@ -9,7 +9,7 @@ services:
     region: singapore
     buildCommand: npm ci --prefix backend --omit=dev && npm ci --prefix frontend --include=dev && npm run build --prefix frontend
     startCommand: node backend/server.js
-    healthCheckPath: /api/health
+    healthCheckPath: /api/live
     autoDeploy: true
     envVars:
       - key: NODE_VERSION
@@ -19,7 +19,7 @@ services:
       - key: DB_SSL
         value: "true"
       - key: DB_POOL_SIZE
-        value: "8"
+        value: "5"
       - key: CACHE_TTL_SECONDS
         value: "3600"
       - key: CACHE_MAX_ENTRIES

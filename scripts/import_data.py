@@ -26,6 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import ROOT, TEXT_LIMITS, connect, load_env, parse_datetime, read_source  # noqa: E402
 
 LIVE, STAGING, OLD = "order_lines", "order_lines_staging", "order_lines_old"
+SUMMARY, SUMMARY_STAGING, SUMMARY_OLD = "order_summary", "order_summary_staging", "order_summary_old"
 INSERT_COLUMNS = ["source_row", "bill_no", "outlet_name", "brand", "order_datetime", "item_group",
                   "item_name", "unit_price", "quantity", "order_type", "settlement"]
 ORDER_LEVEL = ["outlet_name", "brand", "order_datetime", "order_type", "settlement"]
@@ -101,10 +102,12 @@ def check_order_identity(clean):
 
 
 def run_sql_file(cursor, path, table):
-    """Execute a .sql file, retargeting `order_lines` to `table` (staging)."""
+    """Execute a .sql file; if `table` is the staging table, retarget both data tables to staging."""
     sql = Path(path).read_text(encoding="utf-8")
     sql = re.sub(r"--[^\n]*", "", sql)
-    sql = re.sub(r"\border_lines\b", table, sql)
+    if table == STAGING:
+        sql = re.sub(r"\border_lines\b", STAGING, sql)
+        sql = re.sub(r"\border_summary\b", SUMMARY_STAGING, sql)
     for statement in filter(None, (s.strip() for s in sql.split(";"))):
         cursor.execute(statement)
 
@@ -137,6 +140,15 @@ def batch_load(conn, cursor, clean, batch_size):
     return time.perf_counter() - started
 
 
+def build_order_summary(cursor):
+    """One row per order. MIN() is exact: check_order_identity proved one value per bill."""
+    cursor.execute(
+        f"INSERT INTO `{SUMMARY_STAGING}` "
+        "(order_datetime, bill_no, outlet_name, order_type, settlement, line_count, units, revenue) "
+        "SELECT MIN(order_datetime), bill_no, MIN(outlet_name), MIN(order_type), MIN(settlement), "
+        f"COUNT(*), SUM(quantity), SUM(line_revenue) FROM `{STAGING}` GROUP BY bill_no")
+
+
 def reconcile_staging(cursor, clean):
     cursor.execute(f"SELECT COUNT(*), COUNT(DISTINCT bill_no), SUM(quantity), SUM(line_revenue), "
                    f"MIN(order_datetime), MAX(order_datetime) FROM `{STAGING}`")
@@ -150,6 +162,10 @@ def reconcile_staging(cursor, clean):
         "min_datetime": (min_dt, clean["order_datetime"].min().to_pydatetime()),
         "max_datetime": (max_dt, clean["order_datetime"].max().to_pydatetime()),
     }
+    cursor.execute(f"SELECT COUNT(*), SUM(line_count), SUM(units), SUM(revenue) FROM `{SUMMARY_STAGING}`")
+    s_orders, s_lines, s_units, s_revenue = cursor.fetchone()
+    checks["summary_table"] = ((s_orders, int(s_lines), int(s_units), Decimal(s_revenue)),
+                               (clean["bill_no"].nunique(), len(clean), int(clean["quantity"].sum()), expected_revenue))
     failures = {k: v for k, v in checks.items() if v[0] != v[1]}
     for key, (db_value, src_value) in checks.items():
         log(f"  {key:<13} source={src_value}  mysql={db_value}  {'OK' if key not in failures else 'MISMATCH'}")
@@ -201,7 +217,7 @@ def main():
             log(f"  rejected row numbers and reasons written to reports/rejected_rows_run{run_id}.csv")
 
         log(f"Load: staging table, batch size {args.batch_size:,}")
-        cursor.execute(f"DROP TABLE IF EXISTS `{STAGING}`")
+        cursor.execute(f"DROP TABLE IF EXISTS `{STAGING}`, `{SUMMARY_STAGING}`")
         run_sql_file(cursor, ROOT / "database" / "schema.sql", STAGING)
         load_seconds = batch_load(conn, cursor, clean, args.batch_size)
         log(f"  inserted in {load_seconds:.1f}s ({len(clean) / load_seconds:,.0f} rows/s)")
@@ -210,17 +226,21 @@ def main():
         run_sql_file(cursor, ROOT / "database" / "indexes.sql", STAGING)
         log(f"  indexes built in {time.perf_counter() - t_idx:.1f}s")
 
+        t_sum = time.perf_counter()
+        build_order_summary(cursor)
+        conn.commit()
+        log(f"  order summary built in {time.perf_counter() - t_sum:.1f}s")
+
         log("Reconcile staging vs cleaned source")
         checks = reconcile_staging(cursor, clean)
 
         log("Swap staging into place")
-        cursor.execute(f"DROP TABLE IF EXISTS `{OLD}`")
-        if existing is not None:
-            # RENAME TABLE of several tables is atomic: readers see the old or the new data, never neither.
-            cursor.execute(f"RENAME TABLE `{LIVE}` TO `{OLD}`, `{STAGING}` TO `{LIVE}`")
-            cursor.execute(f"DROP TABLE `{OLD}`")
-        else:
-            cursor.execute(f"RENAME TABLE `{STAGING}` TO `{LIVE}`")
+        cursor.execute(f"DROP TABLE IF EXISTS `{OLD}`, `{SUMMARY_OLD}`")
+        # RENAME TABLE of several tables is atomic: both live tables (created above if missing)
+        # switch together, so readers never see line items and summary from different imports.
+        cursor.execute(f"RENAME TABLE `{LIVE}` TO `{OLD}`, `{STAGING}` TO `{LIVE}`, "
+                       f"`{SUMMARY}` TO `{SUMMARY_OLD}`, `{SUMMARY_STAGING}` TO `{SUMMARY}`")
+        cursor.execute(f"DROP TABLE `{OLD}`, `{SUMMARY_OLD}`")
 
         duration = time.perf_counter() - t0
         cursor.execute(
@@ -235,7 +255,7 @@ def main():
         return 0
     except Exception as exc:
         conn.rollback()
-        cursor.execute(f"DROP TABLE IF EXISTS `{STAGING}`")
+        cursor.execute(f"DROP TABLE IF EXISTS `{STAGING}`, `{SUMMARY_STAGING}`")
         cursor.execute("UPDATE import_runs SET finished_at=%s, status='failed', notes=%s WHERE id=%s",
                        (datetime.now(), str(exc)[:1000], run_id))
         conn.commit()
