@@ -19,3 +19,9 @@ Chronological record of milestones. Times are local (IST), 2026-12-18.
 ## Phase 2 — Architecture
 - Compared six data-handling approaches (TECHNICAL_DECISIONS TD-01); selected offline Python ETL → MySQL
   with SQL aggregation served by Express, React SPA served from the same origin.
+
+## Phase 3 — Database design
+- `database/schema.sql`: single `order_lines` fact table (DECIMAL money, STORED generated
+  `line_revenue`, `source_row` unique for traceability) and `import_runs` audit table.
+- `database/indexes.sql`: 4 query-driven secondary indexes (date; outlet+date; category+date; bill_no).
+- Verified all three SQL files execute on MySQL 8.0.45.
