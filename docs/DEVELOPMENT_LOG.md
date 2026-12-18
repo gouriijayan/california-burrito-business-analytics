@@ -25,3 +25,13 @@ Chronological record of milestones. Times are local (IST), 2026-12-18.
   `line_revenue`, `source_row` unique for traceability) and `import_runs` audit table.
 - `database/indexes.sql`: 4 query-driven secondary indexes (date; outlet+date; category+date; bill_no).
 - Verified all three SQL files execute on MySQL 8.0.45.
+
+## Phase 4 — ETL
+- `scripts/import_data.py`: pandas extract (30.9 s), vectorised validation with per-row rejection
+  reasons, BillNo identity check, `executemany` batches of 5,000 into a staging table
+  (23.5 s, ~12.7K rows/s), index build 12.1 s, staging reconciliation, atomic RENAME swap.
+  Total 73.1 s. 300,000 imported, 0 rejected.
+- Re-running without `--replace` refuses to touch the populated live table (verified).
+- `scripts/validate_data.py`: independent pandas-vs-SQL reconciliation — 16/16 checks pass
+  (records, orders, units, revenue, date range, per-outlet/category/type/settlement revenue and
+  orders, monthly revenue).

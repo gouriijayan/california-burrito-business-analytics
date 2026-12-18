@@ -4,7 +4,7 @@ Priority: P0 = mandatory in the assessment, P1 = high-value, P2 = optional.
 
 | # | Requirement (assessment) | Planned implementation | Pri | Acceptance criteria | Verification | Status |
 |---|---|---|---|---|---|---|
-| R1 | Ingest/serve ~300K rows with reasoning | Python ETL → MySQL; Express serves SQL aggregates | P0 | All source rows imported or accounted for | `validate_data.py` reconciliation | Planned |
+| R1 | Ingest/serve ~300K rows with reasoning | Python ETL → MySQL; Express serves SQL aggregates | P0 | All source rows imported or accounted for | `validate_data.py` reconciliation | Done |
 | R2 | Analyse/understand dataset | `profile_data.py`, docs/DATA_ANALYSIS.md | P0 | Row count, types, quality, order identity documented | Script output | Done |
 | R3 | Summary metrics: total records + KPIs | `/api/analytics/summary`, KPI cards | P0 | Records, revenue, orders, AOV, units, outlets shown | API vs Python totals | Planned |
 | R4 | Aggregated statistics | Outlet, category, item, order-type, settlement, hourly aggregates | P0 | Each aggregate sums to KPI totals | API tests | Planned |
@@ -28,7 +28,7 @@ Priority: P0 = mandatory in the assessment, P1 = high-value, P2 = optional.
 - [x] 1 Dataset analysis
 - [x] 2 Architecture
 - [x] 3 Database design
-- [ ] 4 ETL + reconciliation
+- [x] 4 ETL + reconciliation
 - [ ] 5 Backend API
 - [ ] 6 Frontend dashboard
 - [ ] 7 Integration
