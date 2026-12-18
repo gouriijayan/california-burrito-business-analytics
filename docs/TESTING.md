@@ -47,7 +47,9 @@ Database down: checked manually (wrong port) — health and analytics return 503
 
 These were manual or scripted one-off checks; there is no frontend test suite in the repository.
 
-Clean clone: `npm ci` and the production build from the Deployment section succeed.
+Clean clone: `npm ci` and the production build from the Deployment section succeed. The README's Python steps
+also work in a new virtual environment: requirements install, `import_data.py` refuses to overwrite the
+already filled local database, and `validate_data.py` passes.
 
 ## Issues found and fixed
 - `GROUP BY outlet_name` used a slow non-covering index scan → covering indexes.
@@ -67,4 +69,5 @@ Checked on 2026-12-18 at https://california-burrito-analytics-rmax.onrender.com.
 | SQL-injection probe | 403 from the host's Cloudflare layer; it did not reach the app |
 | HTTP | Redirects to HTTPS |
 | Repeat request with `ETag` | 304 |
-| CSV export | Tested locally only |
+| CSV export with outlet and date filters | Filters and totals match the screen |
+| First response after sitting idle | 12.5 s in one measurement |

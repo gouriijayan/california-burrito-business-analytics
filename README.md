@@ -16,7 +16,7 @@ It runs on a free hosting plan that sleeps when idle, so the first visit after a
   Filters apply to every KPI and chart and are kept in the URL, so a view can be shared.
 - **Extras:** CSV export of the filtered aggregates, rule-based insights, responsive layout, in-memory
   caching, Render blueprint.
-- **Not implemented:** authentication and AI-generated insights (see [Limitations](#assumptions-and-limitations)).
+- **Not implemented:** authentication and AI-generated insights. The insights shown are calculated by fixed rules.
 
 ## Architecture
 
@@ -41,6 +41,16 @@ serves the React build, so there is one URL and no cross-origin setup.
 
 The alternatives considered (direct Excel reads, in-memory data, SQLite, normalised tables,
 pre-aggregation, other hosts) are compared in [docs/TECHNICAL_DECISIONS.md](docs/TECHNICAL_DECISIONS.md).
+
+## Key trade-offs
+| Decision | What it gives | What it costs |
+|---|---|---|
+| Import into MySQL instead of reading Excel directly | Indexed filtering and grouping; small responses | A hosted database, and a re-import whenever the data changes |
+| One wide line-item table instead of normalised tables | No joins; one filter rule for every query | Repeated text, and orders need a distinct count |
+| An extra one-row-per-order table | Uncached full-year view on the hosted database: 11–16 s → 2.7 s | Order details stored twice; category filters still read line items |
+| In-process cache instead of Redis | No extra service; common views load in about 0.2 s | Not shared between servers; new filter combinations are slower the first time |
+| One dashboard endpoint instead of one per chart | One request per filter change; all charts show the same data | All charts share one loading state |
+| Free hosting (Render and Aiven) | No cost | The site sleeps when idle, and the database is small |
 
 ## Data processing
 - **Line items are not orders.** Each row is one item; an order has 1–6 rows. `BillNo` was verified to map

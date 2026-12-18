@@ -14,11 +14,11 @@ Priority: P0 = mandatory in the assessment, P1 = high-value, P2 = optional.
 | R8 | Smooth user experience | P0 | `Dashboard.jsx`, `States.jsx` | Loading, empty, error and retry states checked locally in a browser | Done |
 | R9 | Live deployment | P0 | `render.yaml`, Render + Aiven | https://california-burrito-analytics-rmax.onrender.com verified (TESTING.md) | Done |
 | R10 | Public repository, clean structure, commit history | P0 | GitHub | Incremental commits; no dataset or secrets committed | Done |
-| R11 | README: setup, architecture, data, database, trade-offs, assumptions, URL | P0 | `README.md` | All sections present; Node install and build tested from a clean clone, Python setup steps not | Done |
+| R11 | README: setup, architecture, data, database, trade-offs, assumptions, URL | P0 | `README.md` | All sections present; Node build and Python setup tested from clean clones (import into an empty database was tested on the hosted one) | Done |
 | B1 | Advanced filtering | P1 | `FilterBar.jsx` | Multi-select, presets and shareable URLs | Done |
-| B2 | Data export | P1 | `utils/csv.js` | CSV contents checked locally | Done |
+| B2 | Data export | P1 | `utils/csv.js` | CSV contents checked locally and on the live site | Done |
 | B3 | Responsive design | P1 | `App.css` | No overflow at 375 px on the live site | Done |
-| B4 | Insights | P1 | `utils/insights.js` | Computed from the API data shown | Done |
+| B4 | AI-generated insights | P1 | `utils/insights.js` | Insights are computed by fixed rules from the API data, not by AI | Partial |
 | B5 | Caching | P1 | `cache.js`, `dashboard_snapshots` | Cached live responses about 0.2 s | Done |
 | B6 | Infrastructure automation | P2 | `render.yaml` | Blueprint deployed the live service; the database was created by hand | Partial |
 | B7 | Authentication | P2 | — | Not implemented: the live dashboard is public | Not done |

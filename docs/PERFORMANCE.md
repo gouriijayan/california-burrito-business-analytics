@@ -102,7 +102,8 @@ Measured from a laptop over the internet against https://california-burrito-anal
 | `/api/analytics/dashboard?start=2026-03-01&end=2026-03-07` | 344 | MISS | 187.0 | 4,704 |
 
 Three further uncached combinations took 1.3–1.8 s. One browser page load: first byte 266 ms, dashboard data
-received at 3.1 s. Wake-up time after the free plan sleeps was not measured.
+received at 3.1 s. The first response after
+sitting idle took 12.5 s in one measurement.
 
 ## Hosted database (Aiven free plan)
 MySQL 8.4.13 with a 32 MB buffer pool. The Node server ran on the laptop, so each query also includes about
