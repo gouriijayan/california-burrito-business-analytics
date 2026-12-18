@@ -8,3 +8,10 @@ Chronological record of milestones. Times are local (IST), 2026-12-18.
   into `docs/IMPLEMENTATION_PLAN.md`.
 - Hosting decision: Render (web service) + Aiven (managed MySQL), both with free tiers.
 - Created `.gitignore` that excludes the dataset, the assessment document, `.env` and logs.
+- GitHub CLI installed and authenticated; public repo created and first commit pushed.
+
+## Phase 1 — Dataset analysis
+- `scripts/profile_data.py` profiles the workbook (32.6 s load, 300,000 rows, 157 MB in memory).
+- Data is clean: no nulls, duplicates, negatives, whitespace or case issues.
+- BillNo verified as a globally unique order key (110,478 orders); 8,611 zero-price dip lines kept.
+- Findings in `docs/DATA_ANALYSIS.md`.
