@@ -1,0 +1,32 @@
+# Raw company dataset and assessment material: never published
+data/*
+!data/.gitkeep
+*.xlsx
+*.xls
+*.csv
+*.docx
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies and builds
+node_modules/
+frontend/dist/
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Logs and local output (may contain business data)
+*.log
+logs/
+reports/
+profile*.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
