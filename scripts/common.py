@@ -26,8 +26,12 @@ TEXT_LIMITS = {"outlet_name": 64, "brand": 64, "item_group": 32, "item_name": 64
 DATETIME_TEXT_FORMATS = ("%d-%m-%Y %H:%M:%S", "%d-%m-%Y %H:%M")  # documented source format
 
 
-def load_env(path=ROOT / ".env"):
-    """Minimal .env reader (KEY=VALUE lines); real environment variables take precedence."""
+def load_env(path=None):
+    """Minimal .env reader (KEY=VALUE lines); real environment variables take precedence.
+    ENV_FILE selects another file, e.g. ENV_FILE=.env.production for the hosted database."""
+    path = Path(path or os.environ.get("ENV_FILE") or ROOT / ".env")
+    if not path.is_absolute():
+        path = ROOT / path
     if path.exists():
         for line in path.read_text(encoding="utf-8").splitlines():
             line = line.strip()
@@ -50,7 +54,7 @@ def connect(database=True):
     if os.environ.get("DB_SSL", "false").lower() == "true":
         ca = os.environ.get("DB_SSL_CA")
         if ca:
-            params["ssl_ca"] = ca
+            params["ssl_ca"] = str(ca if Path(ca).is_absolute() else ROOT / ca)
             params["ssl_verify_cert"] = True
         else:
             params["ssl_disabled"] = False

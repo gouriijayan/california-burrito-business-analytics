@@ -1,0 +1,38 @@
+# Render Blueprint: one web service runs Express, which serves both the API and the built React app.
+# The MySQL database is hosted separately (Aiven); its credentials are entered in the Render
+# dashboard (sync: false) and never committed.
+services:
+  - type: web
+    name: california-burrito-analytics
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci --prefix backend --omit=dev && npm ci --prefix frontend --include=dev && npm run build --prefix frontend
+    startCommand: node backend/server.js
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: DB_SSL
+        value: "true"
+      - key: DB_POOL_SIZE
+        value: "8"
+      - key: CACHE_TTL_SECONDS
+        value: "3600"
+      - key: CACHE_MAX_ENTRIES
+        value: "500"
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        sync: false
+      - key: DB_NAME
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_SSL_CA_PEM
+        sync: false
