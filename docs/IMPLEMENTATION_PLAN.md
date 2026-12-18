@@ -2,26 +2,26 @@
 
 Priority: P0 = mandatory in the assessment, P1 = high-value, P2 = optional.
 
-| # | Requirement (assessment) | Planned implementation | Pri | Acceptance criteria | Verification | Status |
-|---|---|---|---|---|---|---|
-| R1 | Ingest/serve ~300K rows with reasoning | Python ETL → MySQL; Express serves SQL aggregates | P0 | All source rows imported or accounted for | `validate_data.py` reconciliation | Done |
-| R2 | Analyse/understand dataset | `profile_data.py`, docs/DATA_ANALYSIS.md | P0 | Row count, types, quality, order identity documented | Script output | Done |
-| R3 | Summary metrics: total records + KPIs | `/api/analytics/summary`, KPI cards | P0 | Records, revenue, orders, AOV, units, outlets shown | API vs Python totals | Done |
-| R4 | Aggregated statistics | Outlet, category, item, order-type, settlement, hourly aggregates | P0 | Each aggregate sums to KPI totals | API tests | Done |
-| R5 | ≥2 visualization types | Line (trend), bar (outlet/menu), donut (order type), column (hourly) | P0 | Charts render with live data | Browser check | Done |
-| R6 | Relevant filtering | Date range, outlet, category, order type, settlement | P0 | All KPIs/charts respond consistently | API tests + browser | Done |
-| R7 | Efficient queries / performance | Server-side aggregation, indexes, pooling, cache | P0 | Measured timings documented | `benchmark.py`, EXPLAIN | Done |
-| R8 | Smooth UX | Loading/error/empty states, request cancellation | P0 | No blank charts, no stale results | Browser check | Done |
-| R9 | Live deployment (mandatory) | Render web service + Aiven MySQL | P0 | Public HTTPS URL verified with real data | Live smoke test | Planned |
-| R10 | Public GitHub repo, clean structure, commit history | `california-burrito-business-analytics` | P0 | Incremental pushed commits, no data/secrets | `git log`, GitHub | Done |
-| R11 | README (setup, architecture, data, DB, trade-offs, assumptions, URL) | README.md + docs/ | P0 | All sections present, instructions tested | Review | Planned |
-| B1 | Advanced filtering | Multi-select outlets/categories, date presets | P1 | Combined filters work | API tests | Done |
-| B2 | Data export | CSV export of filtered aggregates | P1 | CSV respects filters, escaped | Test | Done |
-| B3 | Responsive design | CSS grid + media queries | P1 | Usable at 375px | Browser resize | Done |
-| B4 | Insights | Deterministic data-driven insights from aggregates | P1 | Derived from live API data | Review | Done |
-| B5 | Caching | Bounded in-memory TTL cache keyed by filters | P1 | Cold vs warm timings measured | Benchmark | Done |
-| B6 | Infrastructure automation | `render.yaml` blueprint | P2 | Blueprint deploys service | Render | Planned |
-| B7 | Authentication | Deferred unless required | P2 | — | — | Deferred |
+| # | Requirement | Pri | Implementation | Evidence | Status |
+|---|---|---|---|---|---|
+| R1 | Handle ~300K rows, with reasoning | P0 | `scripts/import_data.py`, TECHNICAL_DECISIONS | 300,000 imported, 0 rejected; 16/16 checks on local and hosted databases | Done |
+| R2 | Understand the dataset | P0 | `scripts/profile_data.py`, DATA_ANALYSIS | Profile output documented | Done |
+| R3 | Total records and KPIs | P0 | `analyticsService.js` (`summarise`), `KPISummary.jsx` | Live totals equal Excel | Done |
+| R4 | Aggregated statistics | P0 | `analyticsService.js` | API tests: breakdowns sum to the KPIs | Done |
+| R5 | At least 2 chart types | P0 | `Charts.jsx` | Line, bar, donut and column charts render on the live site | Done |
+| R6 | Relevant filters | P0 | `utils/filters.js`, `FilterBar.jsx` | 10/10 live filter cases equal Excel | Done |
+| R7 | Efficient queries and performance | P0 | `indexes.sql`, `order_summary`, `cache.js` | PERFORMANCE.md, local and live timings | Done |
+| R8 | Smooth user experience | P0 | `Dashboard.jsx`, `States.jsx` | Loading, empty, error and retry states checked locally in a browser | Done |
+| R9 | Live deployment | P0 | `render.yaml`, Render + Aiven | https://california-burrito-analytics-rmax.onrender.com verified (TESTING.md) | Done |
+| R10 | Public repository, clean structure, commit history | P0 | GitHub | Incremental commits; no dataset or secrets committed | Done |
+| R11 | README: setup, architecture, data, database, trade-offs, assumptions, URL | P0 | `README.md` | All sections present; Node install and build tested from a clean clone, Python setup steps not | Done |
+| B1 | Advanced filtering | P1 | `FilterBar.jsx` | Multi-select, presets and shareable URLs | Done |
+| B2 | Data export | P1 | `utils/csv.js` | CSV contents checked locally | Done |
+| B3 | Responsive design | P1 | `App.css` | No overflow at 375 px on the live site | Done |
+| B4 | Insights | P1 | `utils/insights.js` | Computed from the API data shown | Done |
+| B5 | Caching | P1 | `cache.js`, `dashboard_snapshots` | Cached live responses about 0.2 s | Done |
+| B6 | Infrastructure automation | P2 | `render.yaml` | Blueprint deployed the live service; the database was created by hand | Partial |
+| B7 | Authentication | P2 | — | Not implemented: the live dashboard is public | Not done |
 
 ## Phase checklist
 - [x] 0 Initialization (docs, git, GitHub)
@@ -35,5 +35,5 @@ Priority: P0 = mandatory in the assessment, P1 = high-value, P2 = optional.
 - [x] 8 Performance
 - [x] 9 Optional enhancements
 - [x] 10 Testing
-- [ ] 11 Deployment
-- [ ] 12 Final documentation
+- [x] 11 Deployment
+- [x] 12 Final documentation

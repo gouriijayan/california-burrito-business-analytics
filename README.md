@@ -4,7 +4,9 @@ A web dashboard that turns a 300,000-row Excel export of restaurant order line i
 filterable analytics for operations and business teams. Built for the California Burrito Software
 Developer Intern technical assessment; it is not an official California Burrito product.
 
-**Live application:** _deployment in progress; the URL will be added once it has been verified._
+**Live application:** https://california-burrito-analytics-rmax.onrender.com
+
+It runs on a free hosting plan that sleeps when idle, so the first visit after a quiet period can take up to a minute.
 
 ## Features
 - **KPIs:** recorded revenue, orders, average order value, units sold, line-item records, active outlets.
@@ -93,6 +95,8 @@ Unknown values or parameters return 400; database outages return 503.
 | Measurement | Result |
 |---|---|
 | Pre-warmed dashboards: default, each single filter, date presets (local server time) | ~3 ms |
+| Live site, cached dashboard (measured from a laptop, includes network) | ~0.2 s |
+| Live site, uncached filter combinations tried | 0.3–3.0 s |
 | Uncached full-year dashboard on the hosted database | 11–16 s → 2.7 s |
 | Uncached outlet + month on the hosted database | 2.1–3.7 s → 0.24 s |
 | Cache refill after a restart | 101 s → 2.5 s |

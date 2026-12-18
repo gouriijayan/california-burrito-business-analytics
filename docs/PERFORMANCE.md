@@ -86,6 +86,24 @@ inconsistent (summary 473 → 483 ms, order types 968 → 692 ms, hourly 687 →
 796 → 793 ms). The scan itself dominates, so the extra column and a second, filter-dependent
 code path were not worth it. Prototype reverted.
 
+## Live site (Render free plan + Aiven free plan)
+Measured from a laptop over the internet against https://california-burrito-analytics-rmax.onrender.com, server already awake; 5 repeat requests.
+
+| Endpoint | First (ms) | First cache | Repeat median (ms) | Payload (bytes) |
+|---|---:|---|---:|---:|
+| `/api/health` | 220 | - | 187.8 | 145 |
+| `/api/filters/options` | 942 | - | 182.1 | 475 |
+| `/api/analytics/summary` | 182 | HIT | 172.7 | 262 |
+| `/api/analytics/dashboard` | 159 | HIT | 210.5 | 8,120 |
+| `/api/analytics/dashboard?outlet=Koramangala` | 201 | HIT | 207.3 | 7,485 |
+| `/api/analytics/dashboard?orderType=Delivery` | 197 | HIT | 192.1 | 7,749 |
+| `/api/analytics/dashboard?start=2026-03-01&end=2026-03-31&outlet=Koramangala` | 1046 | MISS | 178.8 | 5,808 |
+| `/api/analytics/dashboard?start=2026-01-01&end=2026-03-31&category=Burgers` | 3001 | MISS | 292.0 | 9,840 |
+| `/api/analytics/dashboard?start=2026-03-01&end=2026-03-07` | 344 | MISS | 187.0 | 4,704 |
+
+Three further uncached combinations took 1.3–1.8 s. One browser page load: first byte 266 ms, dashboard data
+received at 3.1 s. Wake-up time after the free plan sleeps was not measured.
+
 ## Hosted database (Aiven free plan)
 MySQL 8.4.13 with a 32 MB buffer pool. The Node server ran on the laptop, so each query also includes about
 60 ms of network round trip. Cache disabled; repeat median of 2 (before) and 3 (after) requests.
@@ -167,7 +185,7 @@ over the full range) sequentially after startup: **~10 s** in the background.
 |---|---|
 | Warm aggregate API < 500 ms | Met for cached views (≈ 3 ms); uncached: week and outlet + month met, category + quarter slightly over (483–675 ms) |
 | Filter update < ~1 s | Met for cached and narrow views; **not met** uncached for broad multi-filter full-year combinations not covered by warm-up (≈1–3 s) |
-| Initial usable dashboard < 2–3 s | Met locally (< 1 s). Production numbers in README. |
+| Initial usable dashboard < 2–3 s | Met locally (< 1 s). Live site: 3.1 s in one browser load, slightly over. |
 
 ## Remaining limitations and next steps
 - Uncommon broad combinations still take about 2–4 s the first time on the hosted free plan, because item

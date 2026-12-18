@@ -85,3 +85,10 @@ Chronological record of milestones. Times are local (IST), 2026-12-18.
   added `order_summary`, cut the dashboard from 8 to 4 queries and saved warmed views in MySQL.
   Result: 2.7 s uncached, 2.5 s warm-up after a restart. Tested and rejected: binary collation.
 - Added `/api/live` so a database outage does not make the host restart the web process.
+
+## Phase 11 — Deployment (web)
+- Deployed from `render.yaml`; Render added a suffix to the name: https://california-burrito-analytics-rmax.onrender.com.
+- Verified against the Excel file (10/10 filter cases) and in a browser; see TESTING.md.
+
+## Phase 12 — Final documentation
+- Added the live URL, live timings and the final traceability table.

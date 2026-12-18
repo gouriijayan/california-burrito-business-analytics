@@ -54,3 +54,17 @@ Clean clone: `npm ci` and the production build from the Deployment section succe
 - Partial first/last weeks looked like a sales collapse → marked as partial periods.
 - Filter debounce delayed the first load by 250 ms → skipped on first load.
 - Response body contained its own timing, which defeated ETag revalidation → moved to a header only.
+
+## Live site
+Checked on 2026-12-18 at https://california-burrito-analytics-rmax.onrender.com.
+
+| Check | Result |
+|---|---|
+| `verify_api.py`: 10 filter cases against the Excel file | 10/10 match |
+| KPIs, 6 charts, outlet + 30-day filter, reset, in a browser | Pass, no console errors |
+| 375 px width | No horizontal overflow |
+| Invalid date, unknown outlet, unknown path, POST | 400, 400, 404, 405 with JSON messages |
+| SQL-injection probe | 403 from the host's Cloudflare layer; it did not reach the app |
+| HTTP | Redirects to HTTPS |
+| Repeat request with `ETag` | 304 |
+| CSV export | Tested locally only |
