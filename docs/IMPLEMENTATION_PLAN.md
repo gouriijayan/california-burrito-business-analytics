@@ -29,7 +29,7 @@ Priority: P0 = mandatory in the assessment, P1 = high-value, P2 = optional.
 - [x] 2 Architecture
 - [x] 3 Database design
 - [x] 4 ETL + reconciliation
-- [ ] 5 Backend API
+- [x] 5 Backend API
 - [ ] 6 Frontend dashboard
 - [ ] 7 Integration
 - [ ] 8 Performance

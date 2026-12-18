@@ -35,3 +35,15 @@ Chronological record of milestones. Times are local (IST), 2026-12-18.
 - `scripts/validate_data.py`: independent pandas-vs-SQL reconciliation — 16/16 checks pass
   (records, orders, units, revenue, date range, per-outlet/category/type/settlement revenue and
   orders, monthly revenue).
+
+## Phase 5 — Backend API
+- Express 5 API: `config/db.js` (mysql2 pool), `utils/filters.js` (validation + shared parameterized
+  WHERE), `utils/cache.js` (bounded TTL/LRU cache), service/controller/route layers, centralised errors,
+  helmet headers, CORS limited to dev origins, GET-only API.
+- Endpoints verified with curl against the real data: unfiltered summary = 300,000 records,
+  110,478 orders, 434,448 units, 69,480,952.00 revenue (matches reconciliation).
+- `npm test`: 21/21 pass (12 unit, 9 integration incl. breakdown-sum invariants, date boundaries,
+  injection attempts, empty ranges, cache hits).
+- Baseline observation: cold unfiltered `/analytics/dashboard` ≈ 3.0 s; EXPLAIN ANALYZE shows
+  `GROUP BY outlet_name` choosing a non-covering index scan (853 ms) over a 137 ms table scan.
+  Addressed in the performance phase.
